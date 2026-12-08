@@ -1,0 +1,21 @@
+# Deliberate trade-offs for a cost-conscious baseline. Each is a one-line change
+# to turn on; see "Security baseline" in the README.
+framework:
+  - terraform
+skip-check:
+  - CKV_AWS_136   # ECR: AES-256 encryption at rest (AWS-managed), not a customer KMS key
+  - CKV_AWS_158   # CloudWatch Logs: AWS-managed encryption, not a customer KMS key
+  - CKV_AWS_354   # RDS Performance Insights: AWS-managed key
+  - CKV_AWS_338   # Log retention is a variable (30 days by default), not 1 year
+  - CKV_AWS_157   # Multi-AZ is a variable: off in dev, on in prod
+  - CKV_AWS_293   # Deletion protection is a variable: on by default, off in the dev example
+  - CKV_AWS_150   # ALB deletion protection is a variable
+  - CKV_AWS_118   # Enhanced monitoring off (extra cost); Performance Insights is on
+  - CKV_AWS_91    # ALB access logs need a log bucket; CloudFront is the public entry point
+  - CKV_AWS_86    # CloudFront access logs need a log bucket
+  - CKV2_AWS_28   # WAF is optional (web_acl_id); the ALB only accepts CloudFront traffic
+  - CKV2_AWS_47   # WAF managed rules: see above
+  - CKV_AWS_374   # No geo restriction by default
+  - CKV_AWS_310   # Single origin; failover needs a second region
+  - CKV_AWS_305   # API origin, no default root object
+  - CKV_AWS_394   # AZs are taken in order and sliced to az_count

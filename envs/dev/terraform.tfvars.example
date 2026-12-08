@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and adjust.
+aws_region  = "eu-central-1"
+project     = "rag"
+environment = "dev"
+
+# Offline demo mode: no model key needed. The fake provider uses 256-dim embeddings.
+model_provider = "fake"
+embed_dim      = 256
+
+# Real model (OpenAI). Store the key yourself:
+#   aws secretsmanager create-secret --name rag/dev/openai-api-key --secret-string sk-...
+# model_provider           = "openai"
+# embed_dim                = 1536
+# model_api_key_secret_arn = "arn:aws:secretsmanager:eu-central-1:123456789012:secret:rag/dev/openai-api-key-AbCdEf"
+
+github_repository = "your-github-user/rag-starter-kit"
