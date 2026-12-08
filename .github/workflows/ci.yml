@@ -28,6 +28,7 @@ jobs:
           - modules/cdn
           - modules/github-oidc
           - envs/dev
+          - envs/prod
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

@@ -115,7 +115,22 @@ Main variables of `envs/dev` (see [`variables.tf`](envs/dev/variables.tf) for al
 | `github_repository` | `kanokHossain/rag-starter-kit` | Repository allowed to deploy |
 | `create_github_oidc_provider` | `true` | `false` if the account already has the GitHub provider |
 
-For production, copy `envs/dev` to `envs/prod` and set `single_nat_gateway = false`, `db_multi_az = true`, `db_deletion_protection = true`, `db_skip_final_snapshot = false`, and `min_tasks = 2`.
+[`envs/prod`](envs/prod) has the same wiring with production defaults:
+
+| Variable | `envs/dev` | `envs/prod` |
+| --- | --- | --- |
+| `vpc_cidr` | `10.20.0.0/16` | `10.30.0.0/16` |
+| `az_count` | `2` | `3` |
+| `single_nat_gateway` | `true` | `false` (one NAT per AZ) |
+| `enable_flow_logs` | `false` | `true` |
+| `db_multi_az` | `false` | `true` |
+| `db_deletion_protection` | `false` | `true` |
+| `db_skip_final_snapshot` | `true` | `false` |
+| `db_backup_retention_days` | `3` | `14` |
+| `min_tasks`, `max_tasks` | `1`, `3` | `2`, `6` |
+| `create_github_oidc_provider` | `true` | `false` |
+
+The GitHub OIDC provider exists once per AWS account, and `envs/dev` creates it. If prod is the first environment in an account (for example, a separate prod account), set `create_github_oidc_provider = true` there. Use `make plan ENV=prod` to work on prod.
 
 ## Security baseline
 
@@ -135,12 +150,12 @@ Deliberately left as options to keep the baseline affordable. Each is listed wit
 | Customer-managed KMS keys | KMS key + `kms_key_id` on RDS, ECR and log groups |
 | AWS WAF | `web_acl_id` on the `cdn` module |
 | ALB / CloudFront access logs | An S3 log bucket |
-| Multi-AZ database, deletion protection | `db_multi_az`, `db_deletion_protection` |
+| Multi-AZ database, deletion protection | `db_multi_az`, `db_deletion_protection` (on in `envs/prod`) |
 | One-year log retention | `log_retention_days` |
 
 ## Cost notes
 
-The main fixed costs of an idle dev environment are the **NAT gateway**, the **load balancer** and the **RDS instance**; the Fargate task and CloudFront scale with use. Check current prices for your region with the [AWS Pricing Calculator](https://calculator.aws/). `terraform destroy` removes everything in the dev example (deletion protection is off there).
+The main fixed costs of an idle dev environment are the **NAT gateway**, the **load balancer** and the **RDS instance**; the Fargate task and CloudFront scale with use. Check current prices for your region with the [AWS Pricing Calculator](https://calculator.aws/). `terraform destroy` removes everything in the dev example (deletion protection is off there). Prod costs more by design: one NAT gateway per AZ (three), a Multi-AZ database and at least two tasks.
 
 ## Repository layout
 
@@ -151,7 +166,8 @@ modules/
   database/      RDS PostgreSQL
   cdn/           CloudFront
   github-oidc/   GitHub OIDC provider and deploy role
-envs/dev/        example environment wiring the modules together
+envs/dev/        dev environment wiring the modules together (low cost)
+envs/prod/       prod environment: same wiring, Multi-AZ and per-AZ NAT
 examples/        GitHub Actions deploy workflow for the app repository
 scripts/         first image push
 ```
@@ -160,7 +176,7 @@ scripts/         first image push
 
 ```bash
 make fmt        # terraform fmt -recursive
-make validate   # init + validate every module and envs/dev
+make validate   # init + validate every module and envs/$ENV (default dev)
 make lint       # tflint + checkov
 ```
 
@@ -168,7 +184,7 @@ CI runs `terraform fmt -check`, `terraform validate` for every module, tflint (w
 
 ## Roadmap
 
-- `envs/prod` example with Multi-AZ, per-AZ NAT and WAF
+- WAF web ACL for `envs/prod`
 - Optional KMS module for customer-managed keys
 - VPC endpoints for ECR, Secrets Manager and CloudWatch Logs (less NAT traffic)
 - Blue/green deploys with CodeDeploy

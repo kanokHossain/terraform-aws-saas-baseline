@@ -1,3 +1,4 @@
+# Usage: make plan ENV=dev | make plan ENV=prod
 ENV ?= dev
 DIR := envs/$(ENV)
 
